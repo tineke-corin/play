@@ -6,12 +6,17 @@
 
 def floor(str):
     floor = 0
-    for char in str:
+    first_basement = None
+    for ix, char in enumerate(str):
           if char == '(':
               floor += 1
           elif char == ')':
               floor -= 1
-    return floor
+              if floor == -1 and first_basement is None:
+                  first_basement = ix
+
+    # if first_basement isn't none then it needs to have 1 added to it because the solution indices are 1-indexed not 0-indexed                  
+    return floor, first_basement
 
 with open('input.txt', 'r') as f:
   for line in f:
