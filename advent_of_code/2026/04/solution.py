@@ -77,7 +77,7 @@ def find_shortest_repeating_sequence(bc):
 		return bc[0]
 
 	# Simple case is where there are no question marks
-	if '?' not in bc:
+	if False and '?' not in bc:
 		for i in range(2, len(bc)):
 			chunked = chunks(bc, i)
 
@@ -102,29 +102,34 @@ def find_shortest_repeating_sequence(bc):
 	# -> ?rv      requires 3 by my algo but can be done with two! vr
 	# -> ???      requires 1
 	# 
-	distinct_chars = list(set([ c for c in bc if c != '?']))
+	distinct_chars = ALLOWED_CHARS # list(set([ c for c in bc if c != '?']))
 
 	# if there's only one distinct char then the shortest sequence is just
 	# that char alone
 	if len(distinct_chars) == 1:
 		return distinct_chars[0]
 
-	matchers = []
+	matchers = {}
 	for i in range(2, len(bc)+1):
+		print('trying len', i)
+		if (i in matchers.keys() or (i-1) in matchers.keys()):
+			# we already found something shorter!
+			break
+		
 		chunked = chunks(bc, i)
 
 		# the first one is our candidate for matching
 		candidate_seq = chunked[0]
 
-		qm_count = len([c for c in candidate_seq if c == '?'])
 		#print(i, qm_count, 'qms in', candidate_seq)
 		all_match = all(
 			matches_with_wildcards(candidate_seq, ch) for ch in chunked
 		)
 		if all_match and '?' not in candidate_seq:
-			matchers.append(candidate_seq)
+			matchers[len(candidate_seq)] = candidate_seq
 			continue
 		
+		qm_count = len([c for c in candidate_seq if c == '?'])
 		for ix in range(qm_count):
 			# re-using only characters that are already in the string should get
 			# to a shorter sequence quicker
@@ -138,18 +143,19 @@ def find_shortest_repeating_sequence(bc):
 				)
 				if all_match:
 					if ('?' not in this_candidate_seq):
-						matchers.append(this_candidate_seq)
+						matchers[len(this_candidate_seq)] = this_candidate_seq
 						continue
 					else:
 						candidate_seq = this_candidate_seq
 
 	# if we found nothing at all, return the whole original string
-	if len(matchers) == 0:
+	if len(matchers.values()) == 0:
 		return bc
 	
-	print('all possible matchers', matchers)
-	s = sorted(matchers, key=len)
-	return s[0]
+	#print('all possible matchers', matchers)
+	min_len = min(matchers.keys())
+	#s = sorted(matchers, key=len)
+	return matchers[min_len]
 			
 # tot = 0
 # for bc in lines:
@@ -158,12 +164,25 @@ def find_shortest_repeating_sequence(bc):
 # 	print('------')
 # 	tot += len(sequence)
 
-tot = 0
+# tot = 0
+# with open('input.txt', 'r') as f:
+# 	for line in f:
+# 		bc = line.rstrip()
+# 		sequence = find_shortest_repeating_sequence(bc)
+# 		print('shortest sequence for [', bc, ']', 'is [', sequence, ']', len(sequence))
+# 		tot += len(sequence)
+
+# print(tot)
+
+lines = []
 with open('input.txt', 'r') as f:
 	for line in f:
-		bc = line.rstrip()
-		sequence = find_shortest_repeating_sequence(bc)
-		print('shortest sequence for [', bc, ']', 'is [', sequence, ']', len(sequence))
-		tot += len(sequence)
+		lines.append(line.rstrip())
 
-print(tot)
+#input = 'rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r'
+
+input = ''.join(lines)
+#print(input)
+
+sequence = find_shortest_repeating_sequence(input)
+print('shortest sequence for input is', len(sequence))
