@@ -1,3 +1,5 @@
+import re
+
 # thought process
 # 
 # find the shortest sequence that repeats
@@ -38,39 +40,130 @@
 # if the following chars differ then we're looking for a longer sequence
 
 lines = [
-	'rgbrgbrgbr',
-	'ororororor',
-	'raroraroraro',
-	'roybroybroy',
-	'yyyyyyy',
+#	'rgbrgbrgbr',
+#	'ororororor',
+#	'raroraroraro',
+#	'roybroybroy',
+#	'yyyyyyy',
 #	'?rv',
 #	'o??v???y',
 #	'??bg?v??',
 #	'??b?????',
 #	'???',
+#    'r?vo?go',
+    'ggyy?',
 ]
 
 def chunks(str, size):
 	return [ str[0+i:size+i] for i in range(0, len(str), size)]
 
-def all_same(chars):
-	return all(c == chars[0] for c in chars)
-	
+def matches_with_wildcards(s1, s2):
+	if len(s2) < len(s1):
+		s1 = s1[0:len(s2)]
+	v = all(
+		s1[i]==c or s2[i]=='?' or s1[i] == '?' for i, c in enumerate(s2)
+	)
+	return v
+
+def all_same(chunks):
+	return all(c == chunks[0] for c in chunks)
+
+ALLOWED_CHARS = [ 'r', 'o', 'y', 'g', 'b', 'v' ]
+
 def find_shortest_repeating_sequence(bc):
+	# Trivial case, a string of all the same chars, just return the first char
+	# because the shortest sequence length is 1
 	if all_same(bc):
 		return bc[0]
 
-	for i in range(2, len(bc)):
-		chunked = chunks(bc, i)
-		# if all the chunks are the same (the last one can be partial)
-		non_last_chunks = chunked[0:-1]
-		if all_same(non_last_chunks):
-			# check that the last chunk is a partial match
-			last_chunk = chunked[-1]
-			if (non_last_chunks[0].startswith(last_chunk)):
-				return non_last_chunks[0]
+	# Simple case is where there are no question marks
+	if '?' not in bc:
+		for i in range(2, len(bc)):
+			chunked = chunks(bc, i)
 
-for bc in lines:
-	sequence = find_shortest_repeating_sequence(bc)
-	print('shortest sequence for [', bc, ']', 'is [', sequence, ']')
-	print('------')
+			# the first one is our candidate for matching
+			candidate_seq = chunked[0]
+
+			# if all the chunks are the same (the last one can be partial) then the
+			# candidate is a perfect match
+			non_last_chunks = chunked[0:-1]
+			if all_same(non_last_chunks):
+				# check that the last chunk is a partial match
+				last_chunk = chunked[-1]
+				if (non_last_chunks[0].startswith(last_chunk)):
+					return non_last_chunks[0]
+
+	# Now, if there are question marks ...
+	# How to determine the minimum instruction length based on the number
+	# of ?s.
+	# -> o??v???y requires 5
+	# -> ??bg?v?? requires 4
+	# -> ??b????? requires 1
+	# -> ?rv      requires 3 by my algo but can be done with two! vr
+	# -> ???      requires 1
+	# 
+	distinct_chars = list(set([ c for c in bc if c != '?']))
+
+	# if there's only one distinct char then the shortest sequence is just
+	# that char alone
+	if len(distinct_chars) == 1:
+		return distinct_chars[0]
+
+	matchers = []
+	for i in range(2, len(bc)+1):
+		chunked = chunks(bc, i)
+
+		# the first one is our candidate for matching
+		candidate_seq = chunked[0]
+
+		qm_count = len([c for c in candidate_seq if c == '?'])
+		#print(i, qm_count, 'qms in', candidate_seq)
+		all_match = all(
+			matches_with_wildcards(candidate_seq, ch) for ch in chunked
+		)
+		if all_match and '?' not in candidate_seq:
+			matchers.append(candidate_seq)
+			continue
+		
+		for ix in range(qm_count):
+			# re-using only characters that are already in the string should get
+			# to a shorter sequence quicker
+			for c in distinct_chars:
+				# try replacing the ? with c and see if that makes it work
+				this_candidate_seq = candidate_seq.replace('?', c, 1)
+				#print('candidate', this_candidate_seq)
+				# would this now match all chunks?
+				all_match = all(
+					matches_with_wildcards(this_candidate_seq, ch) for ch in chunked
+				)
+				if all_match:
+					if ('?' not in this_candidate_seq):
+						matchers.append(this_candidate_seq)
+						continue
+					else:
+						candidate_seq = this_candidate_seq
+
+	# if we found nothing at all, return the whole original string
+	if len(matchers) == 0:
+		return bc
+	
+	print('all possible matchers', matchers)
+	s = sorted(matchers, key=len)
+	return s[0]
+			
+# tot = 0
+# for bc in lines:
+# 	sequence = find_shortest_repeating_sequence(bc)
+# 	print('shortest sequence for [', bc, ']', 'is [', sequence, ']', len(sequence))
+# 	print('------')
+# 	tot += len(sequence)
+
+tot = 0
+with open('input.txt', 'r') as f:
+	for line in f:
+		bc = line.rstrip()
+		sequence = find_shortest_repeating_sequence(bc)
+		print('shortest sequence for [', bc, ']', 'is [', sequence, ']', len(sequence))
+		tot += len(sequence)
+
+print(tot)
