@@ -130,10 +130,6 @@ for d in disectors:
         if len(int) == 1:
             i = list(int)[0]
             print('intersection', i)
-#            if intersections[f'{i}'] is not None:
-#                intersections[f'{i}'] += 1
-#            else:
-#                intersections[f'{i}'] = 1
 
 print(intersections)
 
@@ -148,7 +144,7 @@ print(intersections)
 # edges = (40*40) vertically and (40*40) horizontally = 3200, but nx says 3280
 
 print(g)
-networkx.draw_networkx(g, with_labels=True)
-plt.show()
+# networkx.draw_networkx(g, with_labels=True)
+# plt.show()
 
 
